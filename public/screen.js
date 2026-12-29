@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import qrcode from './vendor/qrcode.mjs';
+import { api, WEB, EVENT } from './api.js';
 
 const $ = s => document.querySelector(s);
-const STATIC = !['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('static'); // открытая демо-страница: сервера нет
-const DEMO = new URLSearchParams(location.search).get('demo') ?? (STATIC ? (innerWidth < 700 ? '150' : '300') : null); // ?demo=300 — показ без гостей
+const SHOW = WEB && !EVENT; // главная страница сайта: ёлка с нарисованными лицами, куда можно повесить и своё селфи
+const DEMO = new URLSearchParams(location.search).get('demo') ?? (SHOW ? (innerWidth < 700 ? '150' : '300') : null); // ?demo=300 — показ без гостей
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -175,14 +176,14 @@ const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload
 async function makeBall(p, instant) {
   if (balls.some(b => b.id === p.id)) return;
   const b = { id: p.id, name: p.name, state: 'load', idx: balls.length }; balls.push(b);
-  let img; try { img = p.img || await loadImg(p.src); } catch { balls.splice(balls.indexOf(b), 1); return; }
+  let img; try { img = p.img || await loadImg(await p.src); } catch { balls.splice(balls.indexOf(b), 1); return; }
   if (!balls.includes(b)) return;
   b.map = ballTexture(img, b.idx);
   b.sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: b.map, alphaTest: .5, fog: false })); b.sp.material.onBeforeCompile = liftDepth;
   b.sp.center.set(.5, .45); b.sp.visible = false; b.pos = new THREE.Vector3(); b.s = 0; b.sway = rnd(0, 6.28);
   tree.add(b.sp); layout(balls.length); count();
   if (instant) { b.state = 'hang'; b.pos.copy(slots[balls.indexOf(b)]); b.s = size; b.sp.visible = true; }
-  else { b.state = 'queue'; queue.push(b); }
+  else { b.state = 'queue'; p.first ? queue.unshift(b) : queue.push(b); }
 }
 function removeBall(id) {
   const i = balls.findIndex(b => b.id === id); if (i < 0) return;
@@ -301,7 +302,7 @@ function thump() {
 // ---------- управление ----------
 let hintT; function hint() { $('#hint').classList.remove('off'); document.body.style.cursor = ''; clearTimeout(hintT); hintT = setTimeout(() => { $('#hint').classList.add('off'); document.body.style.cursor = 'none'; }, 5000); }
 hint(); addEventListener('mousemove', hint);
-addEventListener('pointerdown', () => { if (!ac && !STATIC) audio(true); });
+addEventListener('pointerdown', () => { if (!ac && !SHOW) audio(true); });
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -321,26 +322,30 @@ function applyState(s) {
 }
 let evId = '';
 async function sync(first) {
-  const s = await (await fetch('/api/state')).json(); applyState(s);
+  const s = await api.state(); applyState(s);
   if (s.id !== evId) { [...balls].forEach(b => removeBall(b.id)); queue.length = 0; cap = 0; layout(1); evId = s.id; first = true; }
   const ok = s.photos.filter(p => p.status === 'ok'), ids = new Set(ok.map(p => p.id));
   if (DEMO === null) { balls.filter(b => !ids.has(b.id)).forEach(b => removeBall(b.id)); for (const p of ok) onPhoto(p, first); }
 }
-function onPhoto(p, instant) { if (DEMO !== null) return; p.status === 'ok' ? makeBall({ ...p, src: `/photo/${p.id}?e=${evId}` }, instant) : removeBall(p.id); }
-if (!STATIC) {
-const es = new EventSource('/events');
-es.addEventListener('hello', () => sync(!evId)); // после обрыва связи догоняем пропущенное
-es.addEventListener('reset', () => sync(true));
-es.addEventListener('state', e => applyState(JSON.parse(e.data)));
-es.addEventListener('photo', e => onPhoto(JSON.parse(e.data)));
-es.addEventListener('command', e => setFinale(JSON.parse(e.data).cmd === 'finale'));
-} else {
+function onPhoto(p, instant) { if (DEMO !== null && !SHOW) return; p.status === 'ok' ? makeBall({ ...p, src: api.photo(p.id), first: SHOW }, instant) : removeBall(p.id); }
+api.connect({
+  hello: () => sync(!evId), // после обрыва связи догоняем пропущенное
+  reset: () => sync(true), state: applyState, photo: p => onPhoto(p), command: c => setFinale(c.cmd === 'finale'),
+});
+if (SHOW) {
   document.body.classList.add('demo'); $('#demo').hidden = false;
-  applyState({ title: 'Ёлка в лицах', url: location.origin + location.pathname });
-  $('#how').firstChild.textContent = 'Гости сканируют QR, делают селфи и видят себя на ёлке. Здесь лица нарисованы для примера';
-  $('#how span').textContent = 'Қонақтар QR сканерлеп, селфи жасап, өздерін шыршадан көреді. Мұндағы жүздер мысал үшін салынған';
+  $('#how').firstChild.textContent = 'Попробуйте: повесьте своё селфи на ёлку';
+  $('#how span').textContent = 'Байқап көріңіз: селфиіңізді шыршаға іліңіз';
   $('#dFin').onclick = e => { setFinale(!FINAL.on); e.target.blur(); };
   $('#dSnd').onclick = e => { audio(!sound); e.target.blur(); };
+  const box = $('#guest');
+  $('#dMe').onclick = async () => { setFinale(false); box.querySelector('iframe').src = (await api.state()).url; box.showModal(); };
+  $('#gClose').onclick = () => box.close();
+  box.onclose = () => { box.querySelector('iframe').src = 'about:blank'; };
+  addEventListener('message', e => { if (e.origin === location.origin && e.data === 'elka-done') setTimeout(() => box.close(), 700); });
+} else if (WEB) {
+  const awake = () => navigator.wakeLock?.request('screen').catch(() => { }); awake(); // экран не гаснет во время праздника
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) awake(); });
 }
 
 if (DEMO !== null) {

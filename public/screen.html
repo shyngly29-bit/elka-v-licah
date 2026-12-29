@@ -28,18 +28,23 @@ body.finale #who{width:100vw}
 #hint.off{opacity:0;pointer-events:none}
 kbd{font:700 13px Onest;color:#ffc861}
 #demo{position:fixed;right:3vw;bottom:2.4vw;display:flex;gap:10px;z-index:3}
-#demo button{font:700 16px Onest,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #6f93a5;background:#0b2536;color:#fff;cursor:pointer}
-#demo button:first-child{background:#ffc861;border-color:#ffc861;color:#1c1503}
-#demo button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#demo :is(button,a){font:700 16px Onest,sans-serif;min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #6f93a5;background:#0b2536;color:#fff;cursor:pointer}
+#demo a{display:grid;place-items:center;text-decoration:none;text-align:center}
+#guest{margin:auto;width:min(440px,100vw);height:min(840px,100dvh);max-width:none;max-height:none;padding:0;border:0;border-radius:18px;background:#0a2233;overflow:hidden}
+#guest::backdrop{background:rgba(3,12,20,.8)}
+#guest iframe{width:100%;height:calc(100% - 48px);border:0;display:block}
+#gClose{display:block;height:48px;margin-left:auto;padding:0 20px;border:0;background:none;color:#fff;font:650 16px Onest,sans-serif;cursor:pointer}
+#demo :is(button,a):first-child{background:#ffc861;border-color:#ffc861;color:#1c1503}
+#demo :is(button,a):focus-visible{outline:3px solid #fff;outline-offset:2px}
 .demo #hint{display:none}
 .demo #side{bottom:74px}.demo #qr{width:17vw}
 @media (max-aspect-ratio:1/1){
   #cnt{left:20px;top:16px;font-size:15px}#cnt b{font-size:44px}
-  #side,.demo #side{left:0;right:0;width:auto;top:auto;bottom:0;gap:8px;background:#0b2536;padding:18px 20px 20px}.demo #side{padding-bottom:84px}body.finale #side{transform:translateY(40px)}
+  #side,.demo #side{left:0;right:0;width:auto;top:auto;bottom:0;gap:8px;background:#0b2536;padding:18px 20px 20px}.demo #side{padding-bottom:140px}body.finale #side{transform:translateY(40px)}
   h1{font-size:28px}#qr{display:none}.how{font-size:17px}.how span{font-size:15px;margin-top:4px}
   #who{width:100vw;bottom:36vh;font-size:44px}
   #hint{left:20px;right:20px}
-  #demo{left:20px;right:20px;bottom:20px}#demo button{flex:1}
+  #demo{left:20px;right:20px;bottom:20px;display:grid;grid-template-columns:1fr 1fr}#demo :is(button,a){padding:0 8px}#guest{height:100dvh;border-radius:0}
 }
 </style>
 </head>
@@ -52,7 +57,8 @@ kbd{font:700 13px Onest;color:#ffc861}
   <div id="qr"></div>
   <p class="how" id="how">Наведите камеру и повесьте своё селфи на ёлку<span>Камераны бағыттап, селфиіңізді шыршаға іліңіз</span></p>
 </div>
-<div id="demo" hidden><button id="dFin">Финал</button><button id="dSnd">Включить звук</button></div>
+<div id="demo" hidden><button id="dMe">Своё селфи</button><button id="dFin">Финал</button><button id="dSnd">Включить звук</button><a href="pult.html">Провести свой праздник</a></div>
+<dialog id="guest" aria-label="Своё селфи"><button id="gClose">Закрыть</button><iframe title="Своё селфи" allow="camera"></iframe></dialog>
 <div id="hint"><kbd>F</kbd> весь экран &nbsp; <kbd>S</kbd> звук &nbsp; <kbd>Пробел</kbd> финал &nbsp; <span id="snd">Щёлкните по экрану, чтобы включить звук</span></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 <script type="module" src="./screen.js"></script>

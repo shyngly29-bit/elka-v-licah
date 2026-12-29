@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><script src="net.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2233">
+<title>Ёлка в лицах</title>
+<style>
+@font-face{font-family:Onest;src:url(fonts/onest-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Onest;src:url(fonts/onest-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+@font-face{font-family:Onest;src:url(fonts/onest-cyrillic-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+492-4AF,U+4B2-52F}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:#0a2233;color:#f3f7f8;font:500 17px/1.45 Onest,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));max-width:480px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#title{font-weight:700;color:#ffc861}
+.lang{display:flex;gap:4px}
+.lang button{background:none;border:0;color:#a9c0ca;font:600 15px Onest,sans-serif;padding:12px 10px;min-height:44px}
+.lang button[aria-pressed=true]{color:#fff;text-decoration:underline;text-decoration-color:#ffc861;text-decoration-thickness:3px;text-underline-offset:6px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:12px 0}
+h1{font-weight:850;font-size:clamp(30px,9vw,40px);line-height:1.08;letter-spacing:-.02em;text-wrap:balance}
+.sub{color:#bfd1d9}
+.ball{position:relative;width:min(74vw,42dvh,320px);aspect-ratio:1;margin:22px auto 4px}
+.ball::before{content:"";position:absolute;left:50%;top:-20px;width:17%;height:24px;transform:translateX(-50%);border-radius:5px 5px 0 0;background:linear-gradient(90deg,#b57a1c,#ffe09a 45%,#b57a1c)}
+canvas{position:relative;display:block;width:100%;height:100%;border-radius:50%;border:8px solid #ffc861;background:#12384d;touch-action:none}
+.btn{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:17px;font:750 19px Onest,sans-serif;background:#ffc861;color:#1c1503;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.55}
+.link{background:none;border:0;color:#d5e3e9;font:600 16px Onest,sans-serif;text-decoration:underline;text-underline-offset:4px;padding:12px;min-height:44px;text-align:center;display:block;width:100%;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+input[type=file]:focus-visible+label{outline:3px solid #fff;outline-offset:3px}
+label.f{font-weight:650;display:block;margin-bottom:6px}
+#name{width:100%;font:600 19px Onest,sans-serif;padding:14px 16px;border-radius:12px;border:2px solid #4b7185;background:#0f2e42;color:#fff}
+#name:focus{outline:none;border-color:#ffc861}
+input[type=range]{width:100%;accent-color:#ffc861;height:32px}
+.small{font-size:14px;color:#a9c0ca}
+#err{color:#ffb4a8;font-weight:650}
+</style>
+</head>
+<body>
+<header><span id="title"></span><div class="lang"><button data-l="kk">ҚАЗ</button><button data-l="ru">РУС</button></div></header>
+
+<main id="s1">
+  <h1 data-t="h1"></h1>
+  <p class="sub" data-t="sub"></p>
+  <div><input type="file" id="cam" accept="image/*" capture="user"><label class="btn" for="cam" data-t="cam"></label></div>
+  <div><input type="file" id="gal" accept="image/*"><label class="link" for="gal" data-t="gal"></label></div>
+  <p class="small" data-t="consent"></p>
+</main>
+
+<main id="s2" hidden>
+  <div class="ball"><canvas id="cv" width="512" height="512"></canvas></div>
+  <div><input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><p class="small" data-t="drag" style="text-align:center"></p></div>
+  <div><label class="f" for="name" data-t="name"></label><input id="name" maxlength="18" autocomplete="given-name" enterkeyhint="done"></div>
+  <p id="err" role="alert" hidden></p>
+  <button class="btn" id="send" data-t="send"></button>
+  <button class="link" id="again" data-t="again"></button>
+</main>
+
+<main id="s3" hidden>
+  <div class="ball"><canvas id="done" width="512" height="512"></canvas></div>
+  <h1 id="doneH"></h1>
+  <p class="sub" id="doneP"></p>
+  <button class="link" id="more" data-t="more"></button>
+</main>
+<script src="guest.js"></script>
+</body>
+</html>

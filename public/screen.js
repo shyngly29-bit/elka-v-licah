@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import qrcode from '/vendor/qrcode.mjs';
+import qrcode from './vendor/qrcode.mjs';
 
 const $ = s => document.querySelector(s);
-const DEMO = new URLSearchParams(location.search).get('demo'); // ?demo=300 — показ без гостей
+const STATIC = !['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('static'); // открытая демо-страница: сервера нет
+const DEMO = new URLSearchParams(location.search).get('demo') ?? (STATIC ? (innerWidth < 700 ? '150' : '300') : null); // ?demo=300 — показ без гостей
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
@@ -14,10 +15,10 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog('#0a2434', 22, 60);
 const camera = new THREE.PerspectiveCamera(32, 1, .1, 200);
-const FINAL = { k: 0, on: false };
+const FINAL = { k: 0, on: false }; let fit = 1;
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fit = Math.min(1, camera.aspect * 1.6);
 }
 addEventListener('resize', resize); resize();
 
@@ -192,7 +193,7 @@ function removeBall(id) {
 }
 const queue = []; let hero = null, nextFast = 0;
 const who = s => { const w = $('#who'); if (s) w.textContent = s; w.classList.toggle('on', !!s); };
-const heroPoint = () => v3.set(0, FINAL.on ? .15 : .35, -9).applyMatrix4(camera.matrixWorld); // перед камерой
+const heroPoint = () => v3.set(0, fit < 1 ? 1 : FINAL.on ? .15 : .35, -9).applyMatrix4(camera.matrixWorld); // перед камерой
 function runQueue(now) {
   while (queue.length && queue[0].state === 'gone') queue.shift();
   if (FINAL.on || !queue.length) return;
@@ -215,8 +216,8 @@ function stepBalls(now, dt) {
       if (b.pop) { b.s = size * (1 + .35 * Math.max(0, b.pop)); b.pop -= dt * 2.2; if (b.pop <= 0) b.pop = 0; }
     } else if (b.state === 'show') {
       const t = now - b.t0, k = Math.min(1, t / .7);
-      v2.copy(heroPoint()); b.sp.position.copy(tree.worldToLocal(v2)); b.s = Math.max(.01, back(k)) * 2.35; rot = (1 - k) * -.5 + Math.sin(t * 2) * .03;
-      if (t > .7 + b.hold) { b.state = 'fly'; b.t0 = now; b.dur = 1.15; b.from = heroPoint().clone(); b.s0 = 2.35; hero = null; who(''); }
+      v2.copy(heroPoint()); b.sp.position.copy(tree.worldToLocal(v2)); b.s = Math.max(.01, back(k)) * 2.35 * fit; rot = (1 - k) * -.5 + Math.sin(t * 2) * .03;
+      if (t > .7 + b.hold) { b.state = 'fly'; b.t0 = now; b.dur = 1.15; b.from = heroPoint().clone(); b.s0 = 2.35 * fit; hero = null; who(''); }
     } else if (b.state === 'fly') {
       const t = Math.min(1, (now - b.t0) / b.dur), k = ease(t);
       v2.copy(slot); tree.localToWorld(v2); v1.copy(b.from).lerp(v2, k); v1.y += Math.sin(Math.PI * t) * 1.2;
@@ -255,7 +256,7 @@ function stepFireworks(dt) {
   fw.m.geometry.attributes.position.needsUpdate = fw.m.geometry.attributes.color.needsUpdate = true;
 }
 function setFinale(on) {
-  if (on === FINAL.on) return; FINAL.on = on; document.body.classList.toggle('finale', on); who('');
+  if (on === FINAL.on) return; FINAL.on = on; document.body.classList.toggle('finale', on); $('#dFin').textContent = on ? 'К ёлке' : 'Финал'; who('');
   if (hero) { hero.state = 'hang'; hero.sp.material.depthTest = true; hero.sp.renderOrder = 0; hero.pos.copy(hero.sp.position); hero = null; }
   const n = performance.now() / 1000; nextBoom = n + .3; nextFace = n + 2.2; faceI = 0;
   if (big) { scene.remove(big); big = null; }
@@ -272,14 +273,14 @@ function stepFinale(now, dt) {
     if (!big) { big = new THREE.Sprite(new THREE.SpriteMaterial({ alphaTest: .5, depthTest: false, fog: false })); big.renderOrder = 20; scene.add(big); }
     big.material.map = b.map; big.material.needsUpdate = true; big.t0 = now; who(b.name);
   }
-  if (big) { const k = .8 + .2 * back(Math.min(1, (now - big.t0) / .35)); big.position.copy(heroPoint()); big.scale.set(3 * .889 * k, 3 * k, 1); if (!balls.some(b => b.map === big.material.map)) { scene.remove(big); big = null; who(''); } }
+  if (big) { const k = .8 + .2 * back(Math.min(1, (now - big.t0) / .35)); big.position.copy(heroPoint()); big.scale.set(3 * .889 * k * fit, 3 * k * fit, 1); if (!balls.some(b => b.map === big.material.map)) { scene.remove(big); big = null; who(''); } }
 }
 
 // ---------- звук ----------
 let ac, master, sound = false;
 function audio(on) {
   if (on && !ac) { ac = new AudioContext(); master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination); }
-  sound = on; if (ac) on ? ac.resume() : ac.suspend(); $('#snd').textContent = on ? 'Звук включён' : 'Звук выключен'; hint();
+  sound = on; if (ac) on ? ac.resume() : ac.suspend(); $('#snd').textContent = on ? 'Звук включён' : 'Звук выключен'; $('#dSnd').textContent = on ? 'Выключить звук' : 'Включить звук'; hint();
 }
 function note(f, at = 0, len = 1.4, vol = .5) {
   if (!sound) return; const t = ac.currentTime + at;
@@ -300,7 +301,7 @@ function thump() {
 // ---------- управление ----------
 let hintT; function hint() { $('#hint').classList.remove('off'); document.body.style.cursor = ''; clearTimeout(hintT); hintT = setTimeout(() => { $('#hint').classList.add('off'); document.body.style.cursor = 'none'; }, 5000); }
 hint(); addEventListener('mousemove', hint);
-addEventListener('pointerdown', () => { if (!ac) audio(true); });
+addEventListener('pointerdown', () => { if (!ac && !STATIC) audio(true); });
 addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -326,15 +327,24 @@ async function sync(first) {
   if (DEMO === null) { balls.filter(b => !ids.has(b.id)).forEach(b => removeBall(b.id)); for (const p of ok) onPhoto(p, first); }
 }
 function onPhoto(p, instant) { if (DEMO !== null) return; p.status === 'ok' ? makeBall({ ...p, src: `/photo/${p.id}?e=${evId}` }, instant) : removeBall(p.id); }
+if (!STATIC) {
 const es = new EventSource('/events');
 es.addEventListener('hello', () => sync(!evId)); // после обрыва связи догоняем пропущенное
 es.addEventListener('reset', () => sync(true));
 es.addEventListener('state', e => applyState(JSON.parse(e.data)));
 es.addEventListener('photo', e => onPhoto(JSON.parse(e.data)));
 es.addEventListener('command', e => setFinale(JSON.parse(e.data).cmd === 'finale'));
+} else {
+  document.body.classList.add('demo'); $('#demo').hidden = false;
+  applyState({ title: 'Ёлка в лицах', url: location.origin + location.pathname });
+  $('#how').firstChild.textContent = 'Гости сканируют QR, делают селфи и видят себя на ёлке. Здесь лица нарисованы для примера';
+  $('#how span').textContent = 'Қонақтар QR сканерлеп, селфи жасап, өздерін шыршадан көреді. Мұндағы жүздер мысал үшін салынған';
+  $('#dFin').onclick = e => { setFinale(!FINAL.on); e.target.blur(); };
+  $('#dSnd').onclick = e => { audio(!sound); e.target.blur(); };
+}
 
 if (DEMO !== null) {
-  const { demoFace, NAMES } = await import('/demo.js');
+  const { demoFace, NAMES } = await import('./demo.js');
   const total = Math.min(600, +DEMO || 300); let i = 0;
   const add = () => { if (i >= total) return; makeBall({ id: 'd' + i, name: NAMES[i % NAMES.length], img: demoFace(i) }); i++; setTimeout(add, i < 4 ? 3600 : Math.max(90, 900 - i * 12)); };
   setTimeout(add, 800);
@@ -349,8 +359,8 @@ renderer.setAnimationLoop(() => {
     const pr = renderer.getPixelRatio(); if (slow >= 2 && pr > 1 && !document.hidden) { renderer.setPixelRatio(Math.max(1, pr * .8)); uPx.value = renderer.getPixelRatio(); resize(); slow = 0; }
   }
   spin += dt * (.13 + FINAL.k * .22); tree.rotation.y = spin; star.children[0].rotation.y = Math.sin(now * .6) * .5;
-  const wide = camera.aspect, d = 27.5 - FINAL.k * 1.5;
-  camera.position.set(Math.sin(now * .1) * .7, 6.3, d); camera.lookAt(0, 5.75, 0);
+  const wide = camera.aspect, far = Math.max(1, .68 / wide), d = (27.5 - FINAL.k * 1.5) * far; scene.fog.near = 22 * far; scene.fog.far = 60 * far;
+  camera.position.set(Math.sin(now * .1) * .7, 6.3, d); camera.lookAt(0, wide < 1 ? 2.6 : 5.75, 0);
   const shift = (1 - FINAL.k) * innerWidth * .165; camera.setViewOffset(innerWidth, innerHeight, wide > 1 ? shift : 0, 0, innerWidth, innerHeight);
   const p = snow.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (.5 + (i % 7) * .09); if (y < 0) y = 18; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(now * .7 + i) * dt * .15); } p.needsUpdate = true;
   runQueue(now); stepBalls(now, dt); stepFinale(now, dt); stepFireworks(dt);

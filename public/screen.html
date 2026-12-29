@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ёлка в лицах</title>
+<style>
+@font-face{font-family:Onest;src:url(/fonts/onest-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Onest;src:url(/fonts/onest-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+@font-face{font-family:Onest;src:url(/fonts/onest-cyrillic-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+492-4AF,U+4B2-52F}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#061420;color:#fff;font:600 1.5vw/1.3 Onest,system-ui,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#side{position:fixed;right:4vw;top:0;bottom:0;width:27vw;display:flex;flex-direction:column;justify-content:center;gap:1.5vw;transition:opacity .8s,transform .8s}
+h1{font-weight:850;font-size:3.1vw;line-height:1.04;letter-spacing:-.02em;color:#ffc861;text-wrap:balance;overflow-wrap:anywhere}
+#qr{background:#fff;border-radius:1.2vw;padding:1.3vw;width:23vw;aspect-ratio:1;display:grid;place-items:center;color:#12242c;text-align:center}
+#qr svg{width:100%;height:100%;display:block}
+.how{font-size:1.75vw;line-height:1.25;font-weight:700}
+.how span{display:block;color:#b9d0da;font-weight:550;margin-top:.4vw;font-size:1.45vw}
+#cnt{position:fixed;left:3vw;top:2.6vw;font-size:1.5vw;color:#cfe0e7;text-shadow:0 1px 8px #061420}
+#cnt b{display:block;font-size:4.6vw;line-height:1;font-weight:850;color:#fff;font-variant-numeric:tabular-nums}
+#who{position:fixed;left:0;width:66vw;bottom:9vh;text-align:center;font-weight:850;font-size:5vw;line-height:1.05;letter-spacing:-.02em;opacity:0;transform:translateY(1vw);transition:opacity .3s,transform .3s;text-shadow:0 .2vw 2vw #041019,0 0 .5vw #041019;pointer-events:none}
+#who.on{opacity:1;transform:none}
+body.finale #side{opacity:0;transform:translateX(4vw);pointer-events:none}
+body.finale #who{width:100vw}
+#hint{position:fixed;left:3vw;bottom:2vw;font-size:14px;color:#dce8ed;background:#0b2536;padding:10px 14px;border-radius:8px;transition:opacity .5s}
+#hint.off{opacity:0;pointer-events:none}
+kbd{font:700 13px Onest;color:#ffc861}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="cnt"><b id="n">0</b><span>на ёлке · шыршада</span></div>
+<div id="who" aria-live="polite"></div>
+<div id="side">
+  <h1 id="title"></h1>
+  <div id="qr"></div>
+  <p class="how">Наведите камеру и повесьте своё селфи на ёлку<span>Камераны бағыттап, селфиіңізді шыршаға іліңіз</span></p>
+</div>
+<div id="hint"><kbd>F</kbd> весь экран &nbsp; <kbd>S</kbd> звук &nbsp; <kbd>Пробел</kbd> финал &nbsp; <span id="snd">Щёлкните по экрану, чтобы включить звук</span></div>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<script type="module" src="/screen.js"></script>
+</body>
+</html>

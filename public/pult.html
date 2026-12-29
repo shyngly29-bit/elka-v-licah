@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пульт — Ёлка в лицах</title>
+<style>
+@font-face{font-family:Onest;src:url(/fonts/onest-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:Onest;src:url(/fonts/onest-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+301,U+400-45F,U+490-491,U+4B0-4B1,U+2116}
+@font-face{font-family:Onest;src:url(/fonts/onest-cyrillic-ext-wght-normal.woff2);font-weight:100 900;unicode-range:U+492-4AF,U+4B2-52F}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font:500 16px/1.45 Onest,system-ui,sans-serif;background:#f4f6f5;color:#12242c;display:grid;grid-template-columns:340px 1fr;min-height:100vh}
+aside{background:#0a2233;color:#eef5f7;padding:24px;display:flex;flex-direction:column;gap:22px}
+aside h1{font-size:22px;font-weight:800}
+label{display:block;font-weight:650;margin-bottom:6px}
+input[type=text],select{width:100%;font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #58798a;background:#12344a;color:#fff}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:500;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:#ffc861;flex:none;margin-top:2px}
+.btn{font:700 16px Onest,sans-serif;border-radius:10px;border:1px solid #58798a;background:none;color:#fff;padding:12px 14px;cursor:pointer;text-align:center;text-decoration:none;display:block;width:100%}
+.btn.main{background:#ffc861;border-color:#ffc861;color:#1c1503}
+.btn:hover{filter:brightness(1.12)}
+.stack{display:grid;gap:10px}
+.url{word-break:break-all;color:#ffd98c}
+.small{font-size:14px;color:#b9ccd5}
+section{padding:24px}
+.top{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap;margin-bottom:18px}
+.top h2{font-weight:800;font-size:24px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:18px}
+.p{text-align:center}
+.p img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;display:block;border:4px solid #1f7a4d}
+.p.wait img{border-color:#e39b12}
+.p.hidden img{border-color:#b9c3c7;filter:grayscale(1);opacity:.45}
+.p b{display:block;margin:6px 0;overflow-wrap:anywhere;line-height:1.2}
+.p button{font:650 14px Onest,sans-serif;padding:7px 12px;border-radius:8px;border:1px solid #9fb0b7;background:#fff;color:#12242c;cursor:pointer}
+.p button.ok{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+#empty{color:#4d626b;max-width:46ch}
+:focus-visible{outline:3px solid #2f8fd0;outline-offset:2px}
+@media(max-width:800px){body{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Пульт ведущего</h1>
+  <div class="stack">
+    <a class="btn main" href="/" target="elka">Открыть экран для зала</a>
+    <button class="btn" id="finale">Запустить финал</button>
+    <button class="btn" id="tree">Вернуться к ёлке</button>
+  </div>
+  <div><label for="title">Надпись на экране</label><input type="text" id="title" maxlength="60"></div>
+  <label class="check"><input type="checkbox" id="premod"><span>Проверять фото перед показом<br><span class="small">Новое селфи попадёт на ёлку только после вашего «Показать»</span></span></label>
+  <div><label>Адрес для гостей</label><p class="url" id="url"></p><p class="small" id="net"></p>
+    <div id="addrBox" style="margin-top:10px"><label for="addr">Сеть</label><select id="addr"></select></div></div>
+  <div class="stack">
+    <a class="btn" href="/api/zip">Скачать архив фото (ZIP)</a>
+    <button class="btn" id="poster">Скачать плакат с лицами</button>
+    <button class="btn" id="new">Начать новый праздник</button>
+  </div>
+</aside>
+<section>
+  <div class="top"><h2 id="count"></h2><span id="waiting"></span></div>
+  <p id="empty">Пока никого. Откройте экран для зала, и гости начнут сканировать QR.</p>
+  <div id="grid"></div>
+</section>
+<script>
+const $ = s => document.querySelector(s);
+let st;
+const post = (u, b = {}) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(r => r.json());
+const setStatus = (id, status) => post('/api/status', { id, status });
+function card(p) {
+  const d = document.createElement('div'); d.className = 'p ' + p.status; d.id = 'p' + p.id;
+  const i = document.createElement('img'); i.src = `/photo/${p.id}?e=${st.id}`; i.alt = ''; i.loading = 'lazy';
+  const n = document.createElement('b'); n.textContent = p.name;
+  const b = document.createElement('button');
+  if (p.status === 'ok') { b.textContent = 'Убрать'; b.onclick = () => setStatus(p.id, 'hidden'); }
+  else { b.textContent = 'Показать'; b.className = 'ok'; b.onclick = () => setStatus(p.id, 'ok'); }
+  d.append(i, n, b);
+  if (p.status === 'wait') { const x = document.createElement('button'); x.textContent = 'Нет'; x.style.marginLeft = '6px'; x.onclick = () => setStatus(p.id, 'hidden'); d.append(x); }
+  return d;
+}
+function counts() {
+  const ok = st.photos.filter(p => p.status === 'ok').length, w = st.photos.filter(p => p.status === 'wait').length;
+  $('#count').textContent = 'На ёлке: ' + ok; $('#waiting').textContent = w ? 'Ждут проверки: ' + w : '';
+  $('#empty').hidden = !!st.photos.length;
+}
+function settings() {
+  if (document.activeElement !== $('#title')) $('#title').value = st.title;
+  $('#premod').checked = st.premod; $('#url').textContent = st.url;
+  $('#net').textContent = { off: 'Гости должны быть в том же Wi-Fi, что и этот компьютер.', starting: 'Получаю интернет-адрес…', retry: 'Связь прервалась, получаю новый адрес…', on: 'Работает через любой интернет, в том числе мобильный.' }[st.tunnel];
+  $('#addrBox').hidden = st.tunnel !== 'off' || st.addresses.length < 2;
+  $('#addr').replaceChildren(...st.addresses.map(a => { const v = `http://${a.address}:${st.port}`; const o = new Option(`${a.address} (${a.name})`, v); o.selected = st.url.startsWith(v + '/'); return o; }));
+}
+async function load() { st = await (await fetch('/api/state')).json(); settings(); $('#grid').replaceChildren(...[...st.photos].reverse().map(card)); counts(); }
+const es = new EventSource('/events');
+es.addEventListener('hello', load); es.addEventListener('reset', load);
+es.addEventListener('state', e => { st = { ...st, ...JSON.parse(e.data) }; settings(); });
+es.addEventListener('photo', e => {
+  const p = JSON.parse(e.data), i = st.photos.findIndex(x => x.id === p.id), old = $('#p' + p.id);
+  if (i < 0) st.photos.push(p); else st.photos[i] = p;
+  old ? old.replaceWith(card(p)) : $('#grid').prepend(card(p)); counts();
+});
+$('#title').onchange = e => post('/api/settings', { title: e.target.value });
+$('#premod').onchange = e => post('/api/settings', { premod: e.target.checked });
+$('#addr').onchange = e => post('/api/settings', { baseUrl: e.target.value });
+$('#finale').onclick = () => post('/api/command', { cmd: 'finale' });
+$('#tree').onclick = () => post('/api/command', { cmd: 'tree' });
+$('#new').onclick = () => { if (confirm('Начать с пустой ёлки? Прежние фото останутся в папке data, но QR-код сменится.')) post('/api/new', { title: st.title }); };
+$('#poster').onclick = async () => {
+  const list = st.photos.filter(p => p.status === 'ok'); if (!list.length) return alert('На ёлке пока нет фото.');
+  const W = 3508, H = 2480, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e3148'); bg.addColorStop(1, '#061420'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  await document.fonts.load('800 150px Onest', st.title);
+  g.fillStyle = '#ffc861'; g.textAlign = 'center'; let fs = 170; do { g.font = `800 ${fs}px Onest`; fs -= 6; } while (g.measureText(st.title).width > W - 300); g.fillText(st.title, W / 2, 270);
+  const aw = W - 240, ah = H - 520; let cols = 1; while (Math.ceil(list.length / cols) * (aw / cols) * 1.18 > ah) cols++;
+  const cell = Math.min(aw / cols, 620), rows = Math.ceil(list.length / cols), y0 = 380 + (ah - rows * cell * 1.18) / 2;
+  const imgs = await Promise.all(list.map(p => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = `/photo/${p.id}?e=${st.id}`; })));
+  list.forEach((p, k) => {
+    const row = Math.floor(k / cols), n = Math.min(cols, list.length - row * cols), x = W / 2 + (k % cols - (n - 1) / 2) * cell, r = cell * .43, y = y0 + row * cell * 1.18 + cell / 2;
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); if (imgs[k]) g.drawImage(imgs[k], x - r, y - r, r * 2, r * 2); g.restore();
+    g.lineWidth = r * .07; g.strokeStyle = ['#ffc861', '#e5384f', '#e9f2f5', '#38a56d'][k % 4]; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    g.fillStyle = '#fff'; g.font = `650 ${cell * .11}px Onest`; g.fillText(p.name, x, y + r + cell * .135, cell * .96);
+  });
+  c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'elka-plakat.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+};
+</script>
+</body>
+</html>

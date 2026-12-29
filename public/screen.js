@@ -18,7 +18,7 @@ const camera = new THREE.PerspectiveCamera(32, 1, .1, 200);
 const FINAL = { k: 0, on: false }; let fit = 1;
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fit = Math.min(1, camera.aspect * 1.6);
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); fit = camera.aspect < 1 ? Math.min(.74, camera.aspect * 1.6) : 1;
 }
 addEventListener('resize', resize); resize();
 
@@ -359,7 +359,7 @@ renderer.setAnimationLoop(() => {
     const pr = renderer.getPixelRatio(); if (slow >= 2 && pr > 1 && !document.hidden) { renderer.setPixelRatio(Math.max(1, pr * .8)); uPx.value = renderer.getPixelRatio(); resize(); slow = 0; }
   }
   spin += dt * (.13 + FINAL.k * .22); tree.rotation.y = spin; star.children[0].rotation.y = Math.sin(now * .6) * .5;
-  const wide = camera.aspect, far = Math.max(1, .68 / wide), d = (27.5 - FINAL.k * 1.5) * far; scene.fog.near = 22 * far; scene.fog.far = 60 * far;
+  const wide = camera.aspect, far = wide < 1 ? Math.max(1.42, .68 / wide) : 1, d = (27.5 - FINAL.k * 1.5) * far; scene.fog.near = 22 * far; scene.fog.far = 60 * far;
   camera.position.set(Math.sin(now * .1) * .7, 6.3, d); camera.lookAt(0, wide < 1 ? 2.6 : 5.75, 0);
   const shift = (1 - FINAL.k) * innerWidth * .165; camera.setViewOffset(innerWidth, innerHeight, wide > 1 ? shift : 0, 0, innerWidth, innerHeight);
   const p = snow.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (.5 + (i % 7) * .09); if (y < 0) y = 18; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(now * .7 + i) * dt * .15); } p.needsUpdate = true;
